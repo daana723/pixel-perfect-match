@@ -292,3 +292,59 @@
 .astronomy-trace { max-height: 320px; overflow: auto; }
 .calculation-hash { overflow-wrap: anywhere; margin-top: 12px; }
 @media (max-width:700px) { .comparison-blank { grid-template-columns: 1fr; } .astronomy-table th,.astronomy-table td { padding-inline: 9px; font-size: 11px; } .filter-bar label { flex-wrap: wrap; max-width: 100%; } .filter-bar select { max-width: 100%; } }
+
+.simple-form { max-width: 850px; }
+.simple-form-section { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 20px; padding: 27px 0; border-top: 1px solid var(--border); }
+.simple-section-number { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--gold-line); border-radius: 50%; color: var(--primary); font-family: var(--font-display); font-size: 16px; }
+.simple-section-content h2 { font-family: var(--font-display); font-size: 27px; font-weight: 500; }
+.simple-section-content > p { color: var(--muted-foreground); line-height: 1.8; margin: 7px 0 21px; font-size: 11px; }
+.time-mode-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+.time-mode-options button { text-align: left; display: grid; grid-template-columns: 28px 1fr; gap: 5px 10px; padding: 17px; border: 1px solid var(--border); border-radius: 5px; background: var(--card); color: var(--foreground); cursor: pointer; }
+.time-mode-options button[data-active=true] { border-color: var(--primary); background: var(--gold-soft); }
+.time-mode-options svg { grid-row: 1 / 3; color: var(--primary); width: 21px; }
+.time-mode-options strong { font-size: 12px; font-weight: 500; }
+.time-mode-options span { color: var(--muted-foreground); font-size: 10px; }
+.location-confirmation { display: flex; align-items: flex-start; gap: 9px; margin-top: 15px; padding: 12px; background: var(--success-soft); color: var(--success); font-size: 10px; line-height: 1.7; overflow-wrap: anywhere; }
+.location-confirmation svg { flex-shrink: 0; margin-top: 1px; }
+.location-details { margin-top: 17px; color: var(--muted-foreground); font-size: 11px; }
+.location-details summary { cursor: pointer; margin-bottom: 18px; }
+.simple-submit { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 23px 0; border-top: 1px solid var(--border); }
+.simple-submit > div { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 10px; }
+.simple-submit > div svg { color: var(--success); }
+.simple-submit button { min-width: 220px; }
+.candidate-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.candidate-card { min-width: 0; border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 24px; text-align: center; }
+.candidate-label { display: flex; justify-content: space-between; gap: 10px; color: var(--primary); font-size: 9px; letter-spacing: .08em; }
+.candidate-label span:last-child { color: var(--muted-foreground); letter-spacing: 0; }
+.candidate-card > time { display: block; font-family: var(--font-display); color: var(--primary); font-size: 58px; line-height: 1; margin-top: 23px; font-variant-numeric: tabular-nums; }
+.candidate-date { color: var(--muted-foreground); font-size: 10px; margin-top: 9px; overflow-wrap: anywhere; }
+.candidate-ascendant { display: grid; gap: 7px; margin: 22px 0 4px; padding: 17px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.candidate-ascendant > span:first-child { color: var(--muted-foreground); font-size: 8px; }
+.candidate-ascendant strong { font-family: var(--font-display); font-size: 26px; font-weight: 500; }
+.candidate-ascendant > span:last-child { color: var(--muted-foreground); font-size: 11px; }
+.candidate-interpretation { text-align: left; padding: 18px 0; }
+.candidate-interpretation h3 { font-family: var(--font-display); font-size: 25px; font-weight: 500; }
+.candidate-interpretation p { color: var(--muted-foreground); font-size: 11px; line-height: 1.85; margin-top: 8px; }
+.candidate-interpretation dl { margin: 17px 0; display: grid; gap: 13px; }
+.candidate-interpretation dt { color: var(--primary); font-size: 9px; margin-bottom: 5px; }
+.candidate-interpretation dd { margin: 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.75; }
+.candidate-interpretation small { display: block; color: var(--subtle); font-size: 8px; line-height: 1.6; }
+.candidate-epoch { display: flex; gap: 9px; text-align: left; padding: 13px; background: var(--gold-soft); margin-bottom: 13px; }
+.candidate-epoch svg { color: var(--primary); flex-shrink: 0; }
+.candidate-epoch strong,.candidate-epoch span { display: block; font-size: 9px; }
+.candidate-epoch span { color: var(--muted-foreground); margin-top: 5px; overflow-wrap: anywhere; }
+.candidate-fit { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; color: var(--muted-foreground); font-size: 8px; margin: 14px 0; }
+.what-changes { margin-top: 30px; }
+.what-changes > p { margin-bottom: 20px; }
+.result-next-step { display: flex; align-items: center; gap: 15px; padding: 22px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.result-next-step > svg { color: var(--primary); flex-shrink: 0; }
+.result-next-step > div { flex: 1; }
+.result-next-step strong { font-size: 12px; }
+.result-next-step p { color: var(--muted-foreground); font-size: 10px; line-height: 1.8; margin-top: 5px; }
+.candidate-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.interpretation-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-top: 20px; }
+.interpretation-facts > div { padding: 16px; background: var(--card); border: 1px solid var(--border); }
+.interpretation-facts strong,.interpretation-facts span { display: block; }
+.interpretation-facts strong { color: var(--primary); font-size: 10px; margin-bottom: 8px; }
+.interpretation-facts span { color: var(--muted-foreground); font-size: 11px; line-height: 1.8; }
+@media (max-width:700px) { .simple-form-section { grid-template-columns: 30px minmax(0,1fr); gap: 10px; } .simple-section-number { width: 26px; height: 26px; font-size: 13px; } .time-mode-options,.candidate-grid,.interpretation-facts { grid-template-columns: 1fr; } .simple-submit { align-items: stretch; flex-direction: column; } .simple-submit button { width: 100%; min-width: 0; } .candidate-card { padding: 19px; } .candidate-card > time { font-size: 50px; } .result-next-step { flex-wrap: wrap; } .result-next-step > button { width: 100%; } }

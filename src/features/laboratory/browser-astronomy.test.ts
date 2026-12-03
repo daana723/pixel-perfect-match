@@ -63,10 +63,12 @@ describe('Browser astronomy: limited J2000 references, not historical validation
     expect(result.assumption.approximate).toBe(true);
     expect(Date.parse(result.natal.utc) - Date.parse(result.prenatal.utc)).toBe(269.5 * 86400000);
   });
-  it('preserves four independent orientations and concrete RMS residuals', async () => {
+  it('preserves four independent orientations and returns at most two concrete candidates', async () => {
     const result = await calculateBrowser(browserCase(), '12:00', 0);
     expect(result.search?.traces.map(t => t.orientation)).toEqual([...orientations]);
-    expect(result.candidates.length).toBeGreaterThanOrEqual(4);
+    expect(result.candidates.length).toBeGreaterThanOrEqual(1);
+    expect(result.candidates.length).toBeLessThanOrEqual(2);
+    expect(result.candidates).toEqual([...result.candidates].sort((a, b) => Date.parse(a.utc) - Date.parse(b.utc)));
     for (const c of result.candidates) {
       const n = c.natal.points.find(p => p.name === 'Moon'), p = c.prenatal.points.find(p => p.name === 'Moon');
       if (!n || !p) throw new Error('Missing Moon');
@@ -75,8 +77,8 @@ describe('Browser astronomy: limited J2000 references, not historical validation
       expect(c.r2).toBeCloseTo(residual(n.longitude - (pa === 'ASC' ? c.prenatal.ascendant : c.prenatal.descendant)), 8);
       expect(c.rms).toBeCloseTo(Math.hypot(c.r1, c.r2) / Math.sqrt(2), 8);
     }
-    expect(result.search?.step_seconds).toBe(60);
-    expect(result.search?.refinement_seconds).toBe(0);
+    expect(result.search?.step_seconds).toBe(300);
+    expect(result.search?.refinement_seconds).toBe(60);
   });
   it('refuses LMP and unresolved known-conception policies', async () => {
     await expect(calculateBrowser({ ...browserCase(), assumptions: [{ days: 280, hours: 0, convention: 'lmp' }] }, '12:00', 0)).rejects.toThrow(/LMP/);

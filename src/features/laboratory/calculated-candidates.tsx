@@ -1,21 +1,47 @@
-import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Crosshair, Orbit } from 'lucide-react';
+import { ArrowRight, Clock3, Crosshair, GitCompareArrows, Moon, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeading } from './shared';
-import { orientations } from './cases';
 import { ResultImport, useResults } from './results-provider';
-import { BrowserCalculator } from './browser-calculator';
-import { formatAngularGap, formatLocalEpoch, formatZodiac, minuteDifference } from './astrology-display';
+import { formatAngularGap, formatLocalEpoch, formatZodiac, localClock } from './astrology-display';
+import { ChartWheel } from './chart-wheel';
+import { planetGlyphs } from './astronomy-results';
+import { interpretCandidate, aspectSummary } from './candidate-interpretation';
+import { selectTwoCandidates, type CandidateRank } from './candidate-selection';
+import type { BrowserCandidate } from './browser-astronomy';
+import { ReportDownload } from './report-download';
 
 export function CalculatedCandidates() {
-  const { result, selected, select } = useResults();
-  const [orientation, setOrientation] = useState('all');
-  const candidates = result?.candidates.map((c,index) => ({ ...c, index })).filter(c => orientation === 'all' || orientation === c.orientation) ?? [];
-  return <><PageHeading eyebrow="EXPERIMENTAL · NOT VERIFIED RECTIFICATION" title="Candidate Explorer" description="Local candidate times, Ascendant degrees and natal/prenatal differences." />
-    <div className="calculation-notice"><p><strong>These are experimental candidates, not rectified birth times.</strong> They use your fixed duration assumption, not a classical Trutine duration rule. A smaller angular difference does not establish the true birth minute.</p></div>
-    <BrowserCalculator /><ResultImport /><div className="filter-bar"><label>Orientation<select value={orientation} onChange={e => setOrientation(e.target.value)}><option value="all">All orientations</option>{orientations.map(o => <option key={o}>{o}</option>)}</select></label></div>
-    {candidates.length && result ? <><p className="mb-4 text-sm text-muted-foreground">Local times: {result.civil.timezone} · changes measured from the selected birth time</p><div className="astronomy-table-wrap"><table className="astronomy-table"><thead><tr><th>Local candidate time</th><th>Change</th><th>Ascendant</th><th>Pairing</th><th>Prenatal Moon ↔ natal horizon</th><th>Natal Moon ↔ prenatal horizon</th><th>Charts</th></tr></thead><tbody>{candidates.map(c => { const change = minuteDifference(c.utc, result.natal.utc); return <tr key={c.index} data-selected={selected === c.index}><th>{formatLocalEpoch(c.utc, result.civil.timezone)}</th><td>{change > 0 ? '+' : ''}{change.toFixed(2)} min</td><td>{formatZodiac(c.natal.ascendant)}</td><td>{c.orientation}</td><td>{formatAngularGap(c.r1)}</td><td>{formatAngularGap(c.r2)}</td><td><Button asChild size="sm" variant="outline"><Link to="/comparison" onClick={() => select(c.index)}><Orbit />View</Link></Button></td></tr>; })}</tbody></table></div></> : <div className="empty-view"><span className="empty-icon"><Crosshair size={26} /></span><h2>No calculated candidates</h2><p>{result ? 'This calculation contains no experimental search results.' : 'No experimental search results are loaded.'}</p></div>}
-    {result?.search && <details className="result-details"><summary>Technical search record and evaluation trace</summary><p>{result.search.rule_id}. {result.search.step_seconds}-second coarse scan; {result.search.refinement_seconds}-second refinement; {result.search.deduplication_seconds}-second deduplication within each orientation only.</p><p>{result.search.completeness}. All four orientations are retained independently.</p><p>Residual 1 = prenatal Moon − natal selected horizon. Residual 2 = natal Moon − prenatal selected horizon. RMS = √((r1² + r2²) / 2), in degrees.</p><p>{result.search.start_utc} — {result.search.end_utc}</p>{result.search.traces.map(trace => <div className="mt-4" key={trace.orientation}><h3>{trace.orientation}</h3><div className="astronomy-trace"><table className="astronomy-table"><thead><tr><th>UTC</th><th>Residual 1</th><th>Residual 2</th><th>RMS</th></tr></thead><tbody>{trace.evaluations.map((e,i) => <tr key={i}><td>{e.utc}</td><td>{e.r1.toFixed(6)}°</td><td>{e.r2.toFixed(6)}°</td><td>{e.rms.toFixed(6)}°</td></tr>)}</tbody></table></div></div>)}</details>}
+  const { result, select } = useResults();
+  const candidates = result ? selectTwoCandidates(result.candidates as CandidateRank[]) as BrowserCandidate[] : [];
+  if (!result || !candidates.length) return <><PageHeading eyebrow="TWO-CANDIDATE INQUIRY" title="Your birth-time possibilities" description="Begin with a date, a place and a broad recollection. No exact birth time is required." /><div className="empty-view"><span className="empty-icon"><Crosshair size={26} /></span><h2>No candidates calculated yet</h2><p>Your two results will appear here with local times, Ascendant degrees and chart differences.</p><Button asChild><Link to="/new-rectification">Begin an inquiry <ArrowRight /></Link></Button></div><ResultImport /></>;
+  return <>
+    <PageHeading eyebrow="EXPERIMENTAL · TWO MATHEMATICAL FITS" title="Two possibilities. One informed choice." description="Compare the earlier and later candidates with family memories, records and your own astrological judgement." actions={<><ReportDownload /><Button asChild variant="outline"><Link to="/new-rectification" search={'id' in result.input_record ? { caseId: result.input_record.id } : {}}>Adjust inquiry</Link></Button></>} />
+    <div className="calculation-notice"><ShieldCheck size={17} /><p><strong>Minute-level calculations, not minute-level certainty.</strong> These are experimental fits under your fixed pregnancy-duration assumption, not a verified classical Trutine result. A smaller angular difference is not evidence of the true birth time.</p></div>
+    <div className="candidate-grid">{candidates.map((candidate, position) => {
+      const index = result.candidates.findIndex(item => item.utc === candidate.utc && item.orientation === candidate.orientation);
+      const interpretation = interpretCandidate(candidate.natal);
+      const clock = localClock(candidate.utc, result.civil.timezone);
+      return <article className="candidate-card" key={candidate.utc + candidate.orientation}>
+        <div className="candidate-label"><span>CANDIDATE {position === 0 ? 'A' : 'B'}</span><span>{position === 0 ? 'Earlier possibility' : 'Later possibility'}</span></div>
+        <time dateTime={candidate.utc}>{clock.time.slice(0, 5)}</time>
+        <p className="candidate-date">{clock.date} · {result.civil.timezone}</p>
+        <div className="candidate-ascendant"><span>ASCENDANT</span><strong>{formatZodiac(candidate.natal.ascendant)}</strong><span>MC {formatZodiac(candidate.natal.mc)}</span></div>
+        <ChartWheel title={`Candidate ${position === 0 ? 'A' : 'B'} natal chart`} points={candidate.natal.points.map(point => ({ name: point.name, label: planetGlyphs[point.name] ?? point.name, longitude: point.longitude }))} ascendant={candidate.natal.ascendant} mc={candidate.natal.mc} cusps={candidate.natal.cusps} />
+        <div className="candidate-interpretation"><h3>{interpretation.sign} rising</h3><p>{interpretation.risingPrompt}</p><dl><div><dt>Chart ruler</dt><dd>{interpretation.ruler.name} · {interpretation.ruler.position} · House {interpretation.ruler.house ?? '—'}</dd></div><div><dt>Angular emphasis</dt><dd>{aspectSummary(interpretation.aspects)}</dd></div></dl><small>Astrological interpretation prompt, not evidence for selecting a birth time.</small></div>
+        <div className="candidate-epoch"><Moon size={15} /><div><strong>Assumed prenatal epoch</strong><span>{formatLocalEpoch(candidate.prenatal.utc, result.civil.timezone)}</span></div></div>
+        <div className="candidate-fit"><span>{candidate.orientation}</span><span>Natal/prenatal gaps {formatAngularGap(candidate.r1)} · {formatAngularGap(candidate.r2)}</span></div>
+        <Button asChild className="w-full"><Link to="/comparison" onClick={() => select(index)}>Explore this chart <ArrowRight /></Link></Button>
+      </article>;
+    })}</div>
+    <section className="article-section what-changes"><div className="eyebrow"><GitCompareArrows size={14} /> WHAT CHANGES BETWEEN THEM</div><h2>Earlier or later is not a small difference</h2><p>The Ascendant, house frame and angular aspects can shift even when the planetary signs remain similar. Use this contrast to guide a family or documentary cross-check.</p><div className="astronomy-table-wrap"><table className="astronomy-table"><thead><tr><th>Comparison</th><th>Candidate A · earlier</th><th>Candidate B · later</th></tr></thead><tbody>
+      <tr><th>Local clock time</th><td>{localClock(candidates[0]?.utc ?? '', result.civil.timezone).time.slice(0, 5)}</td><td>{localClock(candidates[1]?.utc ?? candidates[0]?.utc ?? '', result.civil.timezone).time.slice(0, 5)}</td></tr>
+      <tr><th>Ascendant</th><td>{formatZodiac(candidates[0]?.natal.ascendant)}</td><td>{formatZodiac(candidates[1]?.natal.ascendant ?? candidates[0]?.natal.ascendant)}</td></tr>
+      <tr><th>Midheaven</th><td>{formatZodiac(candidates[0]?.natal.mc)}</td><td>{formatZodiac(candidates[1]?.natal.mc ?? candidates[0]?.natal.mc)}</td></tr>
+      <tr><th>Chart ruler</th><td>{interpretCandidate(candidates[0]!.natal).ruler.name}</td><td>{interpretCandidate((candidates[1] ?? candidates[0])!.natal).ruler.name}</td></tr>
+      <tr><th>Time separation</th><td colSpan={2}>{candidates[0] && candidates[1] ? `${Math.round((Date.parse(candidates[1].utc) - Date.parse(candidates[0].utc)) / 60000)} minutes` : 'Only one sampled candidate is available'}</td></tr>
+    </tbody></table></div></section>
+    <div className="result-next-step"><Clock3 size={20} /><div><strong>A useful next step</strong><p>Ask whether the earlier or later window fits the family story, then inspect the corresponding chart before treating either as a working birth time.</p></div><ReportDownload /></div>
+    {result.search && <details className="result-details"><summary>How these two candidates were selected</summary><p>{result.search.completeness}</p><p>All four natal/prenatal horizon pairings remain separate in the calculation. Residual 1 compares prenatal Moon with the natal horizon; residual 2 compares natal Moon with the prenatal horizon. No confidence percentage is calculated.</p><p>Assumption: approximately {result.assumption.days / 7} weeks ({result.assumption.days} days). Positions: Astronomy Engine 2.1.19 or the explicitly identified imported offline engine.</p></details>}
   </>;
 }

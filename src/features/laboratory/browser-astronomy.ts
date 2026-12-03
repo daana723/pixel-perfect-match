@@ -3,17 +3,18 @@ import { AstroTime, Body, Ecliptic, GeoVector, RotateVector, Rotation_EQD_ECT, S
 import { caseInputSchema, orientations, type CaseInput } from './cases';
 import type { CalculatedChart } from './astronomy-results';
 import { normalizeCivilTime } from './form-inputs';
+import { selectTwoCandidates } from './candidate-selection';
 
 export type DisplayChart = Pick<CalculatedChart, 'utc' | 'jd_ut' | 'jd_tt' | 'delta_t_seconds' | 'ascendant' | 'descendant' | 'mc' | 'ic' | 'cusps' | 'house_system'> & {
   points: { name: string; longitude: number }[];
 };
 type Evaluation = { utc: string; r1: number; r2: number; rms: number };
-type Candidate = Evaluation & { orientation: typeof orientations[number]; natal: DisplayChart; prenatal: DisplayChart };
+export type BrowserCandidate = Evaluation & { orientation: typeof orientations[number]; natal: DisplayChart; prenatal: DisplayChart };
 export type BrowserResult = {
   profile: 'browser-geocentric'; historical_status: 'unresolved'; case_name: string; input_record: CaseInput;
   assumption_index: number; assumption: CaseInput['assumptions'][number];
   civil: { timezone: string; utc_offset_seconds: number; fold_policy: CaseInput['ambiguity'] };
-  natal: DisplayChart; prenatal: DisplayChart; candidates: Candidate[];
+  natal: DisplayChart; prenatal: DisplayChart; candidates: BrowserCandidate[];
   search?: { rule_id: string; step_seconds: number; refinement_seconds: number; deduplication_seconds: number; completeness: string; start_utc: string; end_utc: string; traces: { orientation: typeof orientations[number]; evaluations: Evaluation[] }[] };
 };
 export const normalize = (a: number) => ((a % 360) + 360) % 360;
@@ -77,28 +78,50 @@ export async function calculateBrowser(input: CaseInput, localTime: string, assu
   const result: BrowserResult = { profile: 'browser-geocentric', historical_status: 'unresolved', case_name: record.name, input_record: record, assumption_index: assumptionIndex, assumption,
     civil: { timezone: record.timezone, utc_offset_seconds: instant.offset, fold_policy: record.ambiguity }, ...charts(instant.milliseconds), candidates: [] };
   if (!search) return result;
+
+  const coarseMs = 300000;
   const traces = orientations.map(orientation => ({ orientation, evaluations: [] as Evaluation[] }));
-  const count = Math.ceil((end - start) / 60000);
-  for (let i = 0; i <= count; i++) {
-    const ms = Math.min(start + i * 60000, end);
+  const evaluate = (ms: number, orientation: typeof orientations[number]): Evaluation => {
     const n = horizon(ms, record.latitude, record.longitude), p = horizon(ms - duration, prenatalLat, prenatalLon);
     const moonN = Ecliptic(GeoVector(Body.Moon, new Date(ms), true)).elon;
     const moonP = Ecliptic(GeoVector(Body.Moon, new Date(ms - duration), true)).elon;
-    for (const trace of traces) {
-      const [nAxis, pAxis] = trace.orientation.split(' / ');
-      const r1 = residual(moonP - (nAxis === 'ASC' ? n.ascendant : n.descendant));
-      const r2 = residual(moonN - (pAxis === 'ASC' ? p.ascendant : p.descendant));
-      trace.evaluations.push({ utc: new Date(ms).toISOString(), r1, r2, rms: Math.hypot(r1, r2) / Math.sqrt(2) });
+    const [nAxis, pAxis] = orientation.split(' / ');
+    const r1 = residual(moonP - (nAxis === 'ASC' ? n.ascendant : n.descendant));
+    const r2 = residual(moonN - (pAxis === 'ASC' ? p.ascendant : p.descendant));
+    return { utc: new Date(ms).toISOString(), r1, r2, rms: Math.hypot(r1, r2) / Math.sqrt(2) };
+  };
+  const coarseCount = Math.ceil((end - start) / coarseMs);
+  const coarse = traces.map(trace => {
+    const values: Evaluation[] = [];
+    for (let i = 0; i <= coarseCount; i++) values.push(evaluate(Math.min(start + i * coarseMs, end), trace.orientation));
+    trace.evaluations.push(...values);
+    return values;
+  });
+  const minima = coarse.map(values => values.filter((value, index) => value.rms <= (values[index - 1]?.rms ?? Infinity) && value.rms <= (values[index + 1]?.rms ?? Infinity)).sort((a, b) => a.rms - b.rms).slice(0, 3));
+  const pool: BrowserCandidate[] = [];
+  for (let orientationIndex = 0; orientationIndex < traces.length; orientationIndex++) {
+    const trace = traces[orientationIndex];
+    if (!trace) continue;
+    for (const [minimumIndex, minimum] of (minima[orientationIndex] ?? []).entries()) {
+      let best = minimum;
+      const from = Math.max(start, Date.parse(minimum.utc) - coarseMs), to = Math.min(end, Date.parse(minimum.utc) + coarseMs);
+      for (let ms = from; ms <= to; ms += 60000) {
+        const evaluation = evaluate(ms, trace.orientation);
+        trace.evaluations.push(evaluation);
+        if (evaluation.rms < best.rms) best = evaluation;
+      }
+      pool.push({ ...best, orientation: trace.orientation, ...charts(Date.parse(best.utc)) });
+      progress?.(Math.min(99, 80 + Math.round((orientationIndex * 3 + minimumIndex + 1) / 12 * 19)));
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
-    if (i % 30 === 0) { progress?.(Math.round(i / Math.max(count, 1) * 100)); await new Promise(resolve => setTimeout(resolve, 0)); }
   }
   for (const trace of traces) {
-    const minima = trace.evaluations.filter((e, i, all) => e.rms <= (all[i - 1]?.rms ?? Infinity) && e.rms <= (all[i + 1]?.rms ?? Infinity)).sort((a, b) => a.rms - b.rms).slice(0, 5);
-    for (const minimum of minima) result.candidates.push({ ...minimum, orientation: trace.orientation, ...charts(Date.parse(minimum.utc)) });
+    const unique = new Map(trace.evaluations.map(evaluation => [evaluation.utc, evaluation] as const));
+    trace.evaluations = [...unique.values()].sort((a, b) => Date.parse(a.utc) - Date.parse(b.utc));
   }
-  result.candidates.sort((a, b) => a.rms - b.rms);
-  result.search = { rule_id: 'browser-fixed-duration-reciprocal-rms-grid-v1', step_seconds: 60, refinement_seconds: 0, deduplication_seconds: 0,
-    completeness: 'One-minute sampled minima, including interval endpoints; at most five per orientation. No refinement, exhaustive-root or historical-validation claim.', start_utc: new Date(start).toISOString(), end_utc: new Date(end).toISOString(), traces };
+  result.candidates = selectTwoCandidates(pool) as BrowserCandidate[];
+  result.search = { rule_id: 'browser-fixed-duration-reciprocal-two-candidate-v2', step_seconds: 300, refinement_seconds: 60, deduplication_seconds: 1200,
+    completeness: 'Five-minute coarse scan with one-minute refinement around up to three local minima per orientation; two best fits shown, preferring candidates at least 20 minutes apart. Not an exhaustive root search or historical validation.', start_utc: new Date(start).toISOString(), end_utc: new Date(end).toISOString(), traces };
   progress?.(100);
   return result;
 }

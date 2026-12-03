@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { RectificationForm } from '@/features/laboratory/rectification-form';
+import { SimpleRectification } from '@/features/laboratory/simple-rectification';
 import { metadata } from '@/features/laboratory/shared';
 export const Route = createFileRoute('/new-rectification')({
   validateSearch: (search: Record<string, unknown>): { caseId?: string } => typeof search['caseId'] === 'string' ? { caseId: search['caseId'] } : {},
-  head: () => metadata('New Rectification', 'Record birth intervals, historical timezone, prenatal assumptions and distinct calculation profiles privately.'),
+  head: () => metadata('New Rectification', 'Explore two private experimental birth-time candidates from a birth date, city, broad time recollection and explicit pregnancy-length assumption.'),
   component: Page,
 });
-function Page() { const { caseId } = Route.useSearch(); return caseId ? <RectificationForm caseId={caseId} /> : <RectificationForm />; }
+function Page() { const { caseId } = Route.useSearch(); return caseId ? <SimpleRectification caseId={caseId} /> : <SimpleRectification />; }

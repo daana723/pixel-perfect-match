@@ -14,4 +14,13 @@ describe('Local research PDF', () => {
     const text = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsText(blob); });
     expect(text.slice(0, 5)).toBe('%PDF-');
   });
+  it('generates the two-candidate comparison report', async () => {
+    const source = parseAstronomyResult(readFileSync('calculation-service/tests/references/private-j2000-pair.json', 'utf8')).input_record;
+    const result = await calculateBrowser({ ...source, birthDate: '2000-01-01', earliestTime: '12:00', latestTime: '18:00', houseSystem: 'E' }, '12:00', 0, true);
+    expect(result.candidates.length).toBeGreaterThan(0);
+    expect(result.candidates.length).toBeLessThanOrEqual(2);
+    const blob = createReport(result, null);
+    expect(blob.type).toBe('application/pdf');
+    expect(blob.size).toBeGreaterThan(5000);
+  });
 });
