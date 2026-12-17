@@ -43,3 +43,5 @@ use the editor.
 - Load the attributed static GeoNames city directory on user focus and search only in the browser; keep manual coordinates/timezone overrides because city centres and modern zone identifiers are not exact historical birth locations.
 - Normalize typed civil times in the shared case schema and convert approximate week inputs to explicitly marked duration assumptions; this preserves local-time intent and uncertainty across saves, calculations and reports without inventing LMP/conception rules.
 - Share browser-safe zodiac, house membership and timezone presentation helpers between result views and PDFs; round display values only, preserving full coordinates and explicit distinction between selected times, experimental fits and verified rectification.
+- Keep the simple inquiry on its own route, with session-only results linked to the saved case ID so adjusting an inquiry edits the same private record.
+- Share mathematical candidate selection and deterministic Ascendant interpretation between views and PDFs; retain four experimental orientation traces without presenting fit or personality as verification.

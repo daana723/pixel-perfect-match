@@ -1,10 +1,10 @@
 # Hermes Trutine — Birth Time Rectification roadmap
 
 ## Practical epoch rectification (current request)
-- [ ] Check an accessible published epoch rule; implement a separately attributed reciprocal epoch search, not the unsupported equations previously stated in chat.
-- [ ] Offer two birth-time entry choices: approximate part of day or a custom clock-time window.
-- [ ] Present no more than two candidate choices, with zodiac positions, epoch cross-checks, uncertainty and local PDF continuity.
-- [ ] Test rules and real end-to-end desktop/mobile flows; keep all computation private and free of services/payments.
+- [ ] Source-verified classical epoch rule remains blocked by an agreed exact executable passage and independent validation; current demo is explicitly experimental fixed-duration reciprocity, not historical rectification.
+- [x] Offer two birth-time entry choices: approximate part of day or a custom clock-time window.
+- [x] Present no more than two distinct candidate choices, with zodiac positions, chart rulers, angular-aspect interpretation prompts, epoch cross-checks, uncertainty and a two-candidate PDF.
+- [x] Verify desktop range 3:00 AM–9.00AM and phone evening → city selection → candidates → charts → PDF → restored saved inquiry, with no private POSTs or runtime errors; tests cover calculations separately from historical validation.
 
 ## Astrologer-facing results
 - [x] Show zodiac degrees/minutes, prominent Ascendant and local clock times, planetary houses, and readable natal/prenatal comparisons in charts, candidates and PDF.

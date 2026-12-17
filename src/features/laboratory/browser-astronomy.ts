@@ -11,6 +11,7 @@ export type DisplayChart = Pick<CalculatedChart, 'utc' | 'jd_ut' | 'jd_tt' | 'de
 type Evaluation = { utc: string; r1: number; r2: number; rms: number };
 export type BrowserCandidate = Evaluation & { orientation: typeof orientations[number]; natal: DisplayChart; prenatal: DisplayChart };
 export type BrowserResult = {
+  case_id?: string;
   profile: 'browser-geocentric'; historical_status: 'unresolved'; case_name: string; input_record: CaseInput;
   assumption_index: number; assumption: CaseInput['assumptions'][number];
   civil: { timezone: string; utc_offset_seconds: number; fold_policy: CaseInput['ambiguity'] };

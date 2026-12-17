@@ -4,6 +4,12 @@ import { interpretCandidate } from './candidate-interpretation';
 import type { DisplayChart } from './browser-astronomy';
 
 describe('Two-candidate presentation', () => {
+  it('does not present the same minute twice as different birth-time choices', () => {
+    expect(selectTwoCandidates([
+      { utc: '2000-01-01T06:05:00.000Z', rms: 1 },
+      { utc: '2000-01-01T06:05:00.000Z', rms: 2 },
+    ])).toEqual([{ utc: '2000-01-01T06:05:00.000Z', rms: 1 }]);
+  });
   it('keeps the best fit and a separate alternative, ordered earlier then later', () => {
     const candidates = [
       { utc: '2000-01-01T06:05:00.000Z', rms: 0.1 },

@@ -11,7 +11,7 @@ import { birthCityFields } from './cities';
 import { PageHeading } from './shared';
 
 const dayParts = {
-  dawn: { label: 'Before sunrise · 03:00–06:00', earliest: '03:00', latest: '06:00' },
+  dawn: { label: 'Early morning · 03:00–06:00', earliest: '03:00', latest: '06:00' },
   morning: { label: 'Morning · 06:00–12:00', earliest: '06:00', latest: '12:00' },
   afternoon: { label: 'Afternoon · 12:00–18:00', earliest: '12:00', latest: '18:00' },
   evening: { label: 'Evening · 18:00–23:00', earliest: '18:00', latest: '23:00' },
@@ -81,8 +81,8 @@ export function SimpleRectification({ caseId }: { caseId?: string }) {
       const { calculateBrowser } = await import('./browser-astronomy');
       const result = await calculateBrowser(parsed.data, parsed.data.earliestTime, 0, true, setProgress);
       if (!result.candidates.length) throw new Error('No sampled alignment was found in this window. Try a wider window or a different pregnancy estimate.');
-      await save(parsed.data, caseId);
-      setBrowserResult(result);
+      const savedId = await save(parsed.data, caseId);
+      setBrowserResult({ ...result, case_id: savedId });
       await navigate({ to: '/candidates' });
     } catch (error) {
       setErrors([error instanceof Error ? error.message : 'The calculation could not be completed.']);
@@ -98,7 +98,7 @@ export function SimpleRectification({ caseId }: { caseId?: string }) {
         <Field label="Birth date">{input('birthDate', 'date')}</Field>
       </div></div></section>
       <section className="simple-form-section"><div className="simple-section-number">02</div><div className="simple-section-content"><h2>What do you remember?</h2><p>Choose either option. A broad family recollection is welcome.</p>
-        <div className="time-mode-options"><button type="button" data-active={mode === 'part'} onClick={() => setMode('part')}><Clock3 /><strong>A part of the day</strong><span>“Sometime in the evening”</span></button><button type="button" data-active={mode === 'range'} onClick={() => setMode('range')}><SlidersHorizontal /><strong>A custom time window</strong><span>“Between 3 and 9 AM”</span></button></div>
+        <div className="time-mode-options"><Button type="button" variant="outline" aria-pressed={mode === 'part'} data-active={mode === 'part'} onClick={() => setMode('part')}><Clock3 /><strong>A part of the day</strong><span>“Sometime in the evening”</span></Button><Button type="button" variant="outline" aria-pressed={mode === 'range'} data-active={mode === 'range'} onClick={() => setMode('range')}><SlidersHorizontal /><strong>A custom time window</strong><span>“Between 3 and 9 AM”</span></Button></div>
         {mode === 'part' ? <Field label="Part of the day" wide><select value={part} onChange={event => setPart(event.target.value as DayPart)}>{Object.entries(dayParts).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></Field> : <div className="field-grid"><Field label="Earliest possible time" hint="Flexible formats: 3:00 AM, 03.00, 0300">{input('earliestTime', 'text', 'e.g. 3:00 AM')}</Field><Field label="Latest possible time" hint="If earlier than the start, it means after midnight">{input('latestTime', 'text', 'e.g. 9:00 AM')}</Field></div>}
       </div></section>
       <section className="simple-form-section"><div className="simple-section-number">03</div><div className="simple-section-content"><h2>Where were you born?</h2><p>Choose a city to fill its coordinates and historical timezone automatically.</p><CityPicker label="Birth city" value={fields.city} onChange={city => setFields(previous => ({ ...previous, city, country: '', latitude: '', longitude: '', timezone: '' }))} onSelect={city => setFields(previous => ({ ...previous, ...birthCityFields(city) }))} />

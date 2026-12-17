@@ -15,8 +15,12 @@ export function CalculatedCandidates() {
   const { result, select } = useResults();
   const candidates = result ? selectTwoCandidates(result.candidates as CandidateRank[]) as BrowserCandidate[] : [];
   if (!result || !candidates.length) return <><PageHeading eyebrow="TWO-CANDIDATE INQUIRY" title="Your birth-time possibilities" description="Begin with a date, a place and a broad recollection. No exact birth time is required." /><div className="empty-view"><span className="empty-icon"><Crosshair size={26} /></span><h2>No candidates calculated yet</h2><p>Your two results will appear here with local times, Ascendant degrees and chart differences.</p><Button asChild><Link to="/new-rectification">Begin an inquiry <ArrowRight /></Link></Button></div><ResultImport /></>;
+  const first = candidates[0];
+  if (!first) return null;
+  const second = candidates[1];
+  const caseId = result.profile === 'browser-geocentric' ? result.case_id : result.input_record.id;
   return <>
-    <PageHeading eyebrow="EXPERIMENTAL · TWO MATHEMATICAL FITS" title="Two possibilities. One informed choice." description="Compare the earlier and later candidates with family memories, records and your own astrological judgement." actions={<><ReportDownload /><Button asChild variant="outline"><Link to="/new-rectification" search={'id' in result.input_record ? { caseId: result.input_record.id } : {}}>Adjust inquiry</Link></Button></>} />
+    <PageHeading eyebrow="EXPERIMENTAL · TWO MATHEMATICAL FITS" title={second ? 'Two possibilities. One informed choice.' : 'One distinct sampled possibility.'} description="Compare the earlier and later candidates with family memories, records and your own astrological judgement." actions={<><ReportDownload /><Button asChild variant="outline"><Link to="/new-rectification" search={caseId ? { caseId } : {}}>Adjust inquiry</Link></Button></>} />
     <div className="calculation-notice"><ShieldCheck size={17} /><p><strong>Minute-level calculations, not minute-level certainty.</strong> These are experimental fits under your fixed pregnancy-duration assumption, not a verified classical Trutine result. A smaller angular difference is not evidence of the true birth time.</p></div>
     <div className="candidate-grid">{candidates.map((candidate, position) => {
       const index = result.candidates.findIndex(item => item.utc === candidate.utc && item.orientation === candidate.orientation);
@@ -38,7 +42,7 @@ export function CalculatedCandidates() {
       <tr><th>Local clock time</th><td>{localClock(candidates[0]?.utc ?? '', result.civil.timezone).time.slice(0, 5)}</td><td>{localClock(candidates[1]?.utc ?? candidates[0]?.utc ?? '', result.civil.timezone).time.slice(0, 5)}</td></tr>
       <tr><th>Ascendant</th><td>{formatZodiac(candidates[0]?.natal.ascendant)}</td><td>{formatZodiac(candidates[1]?.natal.ascendant ?? candidates[0]?.natal.ascendant)}</td></tr>
       <tr><th>Midheaven</th><td>{formatZodiac(candidates[0]?.natal.mc)}</td><td>{formatZodiac(candidates[1]?.natal.mc ?? candidates[0]?.natal.mc)}</td></tr>
-      <tr><th>Chart ruler</th><td>{interpretCandidate(candidates[0]!.natal).ruler.name}</td><td>{interpretCandidate((candidates[1] ?? candidates[0])!.natal).ruler.name}</td></tr>
+      <tr><th>Chart ruler</th><td>{interpretCandidate(first.natal).ruler.name}</td><td>{second ? interpretCandidate(second.natal).ruler.name : 'No distinct alternative'}</td></tr>
       <tr><th>Time separation</th><td colSpan={2}>{candidates[0] && candidates[1] ? `${Math.round((Date.parse(candidates[1].utc) - Date.parse(candidates[0].utc)) / 60000)} minutes` : 'Only one sampled candidate is available'}</td></tr>
     </tbody></table></div></section>
     <div className="result-next-step"><Clock3 size={20} /><div><strong>A useful next step</strong><p>Ask whether the earlier or later window fits the family story, then inspect the corresponding chart before treating either as a working birth time.</p></div><ReportDownload /></div>
